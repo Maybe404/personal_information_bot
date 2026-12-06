@@ -10,7 +10,7 @@
 | --- | --- |
 | `ai_radar.py` | 每小时检测脚本（订阅源 / 页面 / AIHOT / HN），不调用模型 |
 | `x_watch.py` | X 博主监控的状态与去重辅助脚本（`plan` / `ingest`），不调用模型 |
-| `SOURCES.md` | 全部数据源清单，含 25 个 X 账号与 4 组查询 |
+| `SOURCES.md` | 全部数据源清单，含 35 个 X 账号与 5 组查询 |
 | `REQUIREMENTS.md` | 用户需求与筛选、推送规则 |
 | `ROUTINE_PROMPT.md` | 两个 routine 的完整提示词（每小时 `ai`，每 2 小时 `x`） |
 | `X_ROUTINE_PROMPT.md` | 第二个 routine（X 博主）的提示词原文，便于单独查阅 |
@@ -156,7 +156,7 @@ python3 x_watch.py selftest            # 核对与 ai_radar.py 的 URL 规范化
 
 每次运行：
 
-1. 先跑 `python3 x_watch.py plan`，拿到 4 组查询。
+1. 先跑 `python3 x_watch.py plan`，拿到 5 组查询。
 2. 依次（不要并发）对每组调用 `search_posts_all`；满 25 条再翻页，每组最多 3 页。
 3. 把原始返回追加到临时文件，再跑 `python3 x_watch.py ingest <临时文件>`，用完删除临时文件。
 4. **stdout 为空 → 立刻结束**：不读网页、不花模型 token、不发消息。
@@ -164,7 +164,7 @@ python3 x_watch.py selftest            # 核对与 ai_radar.py 的 URL 规范化
 
 它和每小时的雷达共用 `ai-radar.json` 里的全局链接去重。一条推文的外链如果雷达已经推过，就不会再推；反过来也一样。
 
-额度：X 读取为每用户每分钟 30 次、每天 1000 次（所有 bot 共用，北京时间 08:00 重置）。常规每天约 32–40 次（8 次 × 4 组，加上偶尔翻页），最坏约 96 次。
+额度：X 读取为每用户每分钟 30 次、每天 1000 次（所有 bot 共用，北京时间 08:00 重置）。常规每天约 40–56 次（8 次 × 5 组，加上 cnshare 等组偶尔翻页），最坏约 120 次。
 
 账号、分组和查询原文见 `SOURCES.md` 的「X（Twitter）博主监控」一节；完整提示词见 `X_ROUTINE_PROMPT.md`（也收录在 `ROUTINE_PROMPT.md` 后半部分）。
 
@@ -244,4 +244,4 @@ python3 x_watch.py selftest            # 核对与 ai_radar.py 的 URL 规范化
 
 ### X（Twitter）博主
 
-25 个账号、4 组查询，不由 `ai_radar.py` 拉取，而由每 2 小时的 X routine 通过内置 x 工具查询，再交给 `x_watch.py` 做状态与去重。清单、查询方法和用途见 `SOURCES.md` 的「X（Twitter）博主监控」一节。
+35 个账号、5 组查询（deals、bigtech、official、design、cnshare），不由 `ai_radar.py` 拉取，而由每 2 小时的 X routine 通过内置 x 工具查询，再交给 `x_watch.py` 做状态与去重。清单、查询方法和用途见 `SOURCES.md` 的「X（Twitter）博主监控」一节。

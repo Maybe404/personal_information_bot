@@ -96,25 +96,26 @@
 
 ## X 博主监控
 
-用户指定了 25 个 X 账号（按他给的 6 类：薅羊毛 1、大厂技术博主 7、UI 设计 2、官方账号 9、个人技术开发 2、分享博主 4）。因为博主多、推文也多，**每 2 小时查一次**即可，不要每条都推。
+用户指定了 35 个 X 账号（按他给的类别：薅羊毛 1、大厂技术 / AI 工程 9、UI 设计 4、官方账号 11、个人技术开发 2、中文分享 / 分享博主 8）。因为博主多、推文也多，**每 2 小时查一次**即可，不要每条都推。
 
 - **要推的**：高质量、对用户有用有帮助、或他可能感兴趣的内容。例如新发布、实用技巧和教程、工程实践、有启发的观点、好的设计案例、靠谱的羊毛。
 - **不要推**：日常、牢骚、无关推文、广告，以及自我展示、纯预热、太碎的小技巧、只限特定国家运营商或需要特殊资格的活动等。
 - **薅羊毛**：时效性强，当天窗口内有好的就推，单独标出并单独成一条消息（开头加粗「薅羊毛（有时效）」），写清是什么、领取条件、是否官方渠道，并附原推和活动链接。
-- **官方账号**：重复的宣传合并成一条，优先用官方原始来源。
+- **官方账号**：重复的宣传合并成一条，优先用官方原始来源。名单包括 huggingface、GoogleAIStudio。
+- **@oran_ge**：发文量大，筛选要更严，只留真正高质量、对用户有用的条目。
 - 同一件事被多个博主谈到，或已经由每小时雷达推过（外链已在全局 `seen_urls` 里），合并或去重，不再重复推。
 
-X 的读取只能由 routine 通过内置 x 工具完成，Python 脚本调不了。辅助脚本 `x_watch.py` 只做 `plan`（给出 4 组查询和 `since_id`）和 `ingest`（更新状态、按推文 ID 与外链去重）。查询排除转推和回复。推送窗口外不检查；夜里的推文靠 `since_id` 在早上约 07:05 补上，这条线不另设待推队列。因此 21:05 到 22:30 之间发出的羊毛，要等到第二天早上才推。筛选和推送格式与每小时雷达共用现有六个类别，不为 X 另开类别，也不按博主罗列。
+X 的读取只能由 routine 通过内置 x 工具完成，Python 脚本调不了。辅助脚本 `x_watch.py` 只做 `plan`（给出 5 组查询和 `since_id`：deals、bigtech、official、design、cnshare）和 `ingest`（更新状态、按推文 ID 与外链去重）。查询排除转推和回复。推送窗口外不检查；夜里的推文靠 `since_id` 在早上约 07:05 补上，这条线不另设待推队列。因此 21:05 到 22:30 之间发出的羊毛，要等到第二天早上才推。筛选和推送格式与每小时雷达共用现有六个类别，不为 X 另开类别，也不按博主罗列。
 
-当前计划是北京时间 07:05、09:05、…、21:05，每天 8 次，允许前后浮动 15 分钟。额度约 32–40 次/天（最坏约 96 次），远低于每用户每天 1000 次的上限（所有 bot 共用，北京时间 08:00 重置）。
+当前计划是北京时间 07:05、09:05、…、21:05，每天 8 次，允许前后浮动 15 分钟。额度约 40–56 次/天（最坏约 120 次），远低于每用户每天 1000 次的上限（所有 bot 共用，北京时间 08:00 重置）。
 
-### 关注账号（25）
+### 关注账号（35）
 
 **薅羊毛**
 
 - [@yedabinbinah](https://x.com/yedabinbinah)
 
-**大厂技术博主**
+**大厂技术 / AI 工程**
 
 - [@_mohansolo](https://x.com/_mohansolo)
 - [@skirano](https://x.com/skirano)
@@ -123,11 +124,15 @@ X 的读取只能由 routine 通过内置 x 工具完成，Python 脚本调不�
 - [@bcherny](https://x.com/bcherny)
 - [@trq212](https://x.com/trq212)
 - [@thsottiaux](https://x.com/thsottiaux)
+- [@hwchase17](https://x.com/hwchase17)（LangChain / LangGraph）
+- [@steipete](https://x.com/steipete)（OpenClaw）
 
 **UI 设计博主**
 
 - [@Kubai087](https://x.com/Kubai087)
 - [@ianneo_ai](https://x.com/ianneo_ai)
+- [@raunofreiberg](https://x.com/raunofreiberg)
+- [@emilkowalski](https://x.com/emilkowalski)
 
 **官方账号**
 
@@ -140,18 +145,24 @@ X 的读取只能由 routine 通过内置 x 工具完成，Python 脚本调不�
 - [@OpenAIDevs](https://x.com/OpenAIDevs)
 - [@bot](https://x.com/bot)
 - [@GeminiApp](https://x.com/GeminiApp)
+- [@huggingface](https://x.com/huggingface)
+- [@GoogleAIStudio](https://x.com/GoogleAIStudio)
 
 **个人技术开发博主**
 
 - [@yetone](https://x.com/yetone)
 - [@dotey](https://x.com/dotey)
 
-**分享博主**
+**分享博主 / 中文分享**
 
 - [@op7418](https://x.com/op7418)
 - [@yupi996](https://x.com/yupi996)
 - [@ruanyf](https://x.com/ruanyf)
 - [@geekbb](https://x.com/geekbb)
+- [@vista8](https://x.com/vista8)
+- [@oran_ge](https://x.com/oran_ge)（发文量大，筛选要更严）
+- [@Gorden_Sun](https://x.com/Gorden_Sun)
+- [@lxfater](https://x.com/lxfater)
 
 ## 不在本仓库内的内容
 

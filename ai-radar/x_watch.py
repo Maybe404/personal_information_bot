@@ -50,23 +50,29 @@ GROUPS = [
     {"group": "deals", "category": "薅羊毛",
      "accounts": ["yedabinbinah"]},
     {"group": "bigtech", "category": "大厂技术博主",
-     "accounts": ["_mohansolo", "skirano", "_philschmid", "addyosmani", "bcherny", "trq212", "thsottiaux"]},
+     "accounts": ["_mohansolo", "skirano", "_philschmid", "addyosmani", "bcherny", "trq212",
+                  "thsottiaux", "hwchase17", "steipete"]},
     {"group": "official", "category": "官方账号",
-     "accounts": ["ClaudeDevs", "pidotdev", "AnthropicAI", "linear", "grok", "build", "OpenAIDevs", "bot", "GeminiApp"]},
-    {"group": "community", "category": "UI 设计 / 个人技术开发 / 分享博主",
-     "accounts": ["Kubai087", "ianneo_ai", "yetone", "dotey", "op7418", "yupi996", "ruanyf", "geekbb"]},
+     "accounts": ["ClaudeDevs", "pidotdev", "AnthropicAI", "linear", "grok", "build",
+                  "OpenAIDevs", "bot", "GeminiApp", "huggingface", "GoogleAIStudio"]},
+    {"group": "design", "category": "UI 设计",
+     "accounts": ["Kubai087", "ianneo_ai", "raunofreiberg", "emilkowalski"]},
+    {"group": "cnshare", "category": "个人技术开发 / 分享博主",
+     "accounts": ["yetone", "dotey", "op7418", "yupi996", "ruanyf", "geekbb",
+                  "vista8", "oran_ge", "Gorden_Sun", "lxfater"]},
 ]
 ACCOUNT_CATEGORY = {
     "yedabinbinah": "薅羊毛",
     "_mohansolo": "大厂技术博主", "skirano": "大厂技术博主", "_philschmid": "大厂技术博主",
     "addyosmani": "大厂技术博主", "bcherny": "大厂技术博主", "trq212": "大厂技术博主",
-    "thsottiaux": "大厂技术博主",
-    "kubai087": "UI 设计", "ianneo_ai": "UI 设计",
+    "thsottiaux": "大厂技术博主", "hwchase17": "大厂技术博主", "steipete": "大厂技术博主",
+    "kubai087": "UI 设计", "ianneo_ai": "UI 设计", "raunofreiberg": "UI 设计", "emilkowalski": "UI 设计",
     "claudedevs": "官方账号", "pidotdev": "官方账号", "anthropicai": "官方账号", "linear": "官方账号",
     "grok": "官方账号", "build": "官方账号", "openaidevs": "官方账号", "bot": "官方账号",
-    "geminiapp": "官方账号",
+    "geminiapp": "官方账号", "huggingface": "官方账号", "googleaistudio": "官方账号",
     "yetone": "个人技术开发", "dotey": "个人技术开发",
     "op7418": "分享博主", "yupi996": "分享博主", "ruanyf": "分享博主", "geekbb": "分享博主",
+    "vista8": "分享博主", "oran_ge": "分享博主", "gorden_sun": "分享博主", "lxfater": "分享博主",
 }
 ACCOUNT_GROUP = {}
 for _g in GROUPS:
@@ -205,6 +211,8 @@ def load_state():
         st = empty_state()
     st.setdefault("groups", {})
     st.setdefault("seen_tweets", {})
+    known = {g["group"] for g in GROUPS}
+    st["groups"] = {k: v for k, v in st["groups"].items() if k in known}
     for g in GROUPS:
         st["groups"].setdefault(g["group"], {"since_id": None, "baselined_at": None})
     return st
