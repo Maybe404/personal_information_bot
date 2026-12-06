@@ -1,0 +1,8 @@
+ai-radar.json
+__pycache__/
+*.pyc
+.ai_radar.lock
+.ai-radar.*.tmp
+ai-radar.json.lock
+*.lock
+*.bak-*
