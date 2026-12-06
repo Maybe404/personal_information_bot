@@ -56,3 +56,48 @@
 | hn:keywords | HN Algolia API + 本地关键词过滤 | https://hn.algolia.com/api/v1/search_by_date（6 小时内 points>150） | agent/LLM/Qwen/DeepSeek 等相关讨论 |
 
 不接入：AIHOT 的 paper、opinion、额度重置。
+
+
+## X（Twitter）博主监控
+
+由第二个 routine `x`（北京时间 07:05、09:05 … 21:05，每 2 小时，每天 8 次）驱动：routine 自己用内置 x 工具（`search_posts_all`）查询，辅助脚本 `/home/box/monitor-state/x_watch.py`（纯标准库，状态 `x-watch.json`，锁 `x-watch.json.lock`）负责 `plan`（给出查询组和 since_id）和 `ingest`（更新 since_id、推文 ID 去重 30 天、按外链与 `ai-radar.json` 的 `seen_urls` 跨源去重并把新推文及外链记进去）。夜间推文靠 since_id 在 07:05 补上，不需要待推队列。
+额度：30 次/分钟、1000 次/天（所有 bot 共用，北京时间 08:00 重置）；预计每天约 32–40 次，上限约 96 次。
+
+查询方法：按类别合并成 4 组，每组形如 `(from:a OR from:b …) -is:retweet -is:reply`，`max_results=25`，带 `since_id`，满 25 条翻页（每组最多 3 页）；长推文全文在 `note_tweet.text`。排除转推（别人的内容）和回复（对话而非发布；自己串推的首条仍然保留）。
+
+| 查询组 | 查询 |
+|---|---|
+| deals（薅羊毛） | `(from:yedabinbinah) -is:retweet -is:reply` |
+| bigtech（大厂技术博主） | `(from:_mohansolo OR from:skirano OR from:_philschmid OR from:addyosmani OR from:bcherny OR from:trq212 OR from:thsottiaux) -is:retweet -is:reply` |
+| official（官方账号） | `(from:ClaudeDevs OR from:pidotdev OR from:AnthropicAI OR from:linear OR from:grok OR from:build OR from:OpenAIDevs OR from:bot OR from:GeminiApp) -is:retweet -is:reply` |
+| community（UI 设计 / 个人技术开发 / 分享博主） | `(from:Kubai087 OR from:ianneo_ai OR from:yetone OR from:dotey OR from:op7418 OR from:yupi996 OR from:ruanyf OR from:geekbb) -is:retweet -is:reply` |
+
+| 账号 | 类别 | URL | 用途 |
+|---|---|---|---|
+| @yedabinbinah | 薅羊毛 | https://x.com/yedabinbinah | 羊毛/免费额度，时效性强，当天有好的就推，单独一条消息 |
+| @_mohansolo | 大厂技术博主 | https://x.com/_mohansolo | Antigravity / Google 相关动态 |
+| @skirano | 大厂技术博主 | https://x.com/skirano | AI 产品与实践 |
+| @_philschmid | 大厂技术博主 | https://x.com/_philschmid | Gemini / Agent 工程 |
+| @addyosmani | 大厂技术博主 | https://x.com/addyosmani | AI 辅助工程实践 |
+| @bcherny | 大厂技术博主 | https://x.com/bcherny | Claude Code 动态 |
+| @trq212 | 大厂技术博主 | https://x.com/trq212 | Claude Code / Agent 实践 |
+| @thsottiaux | 大厂技术博主 | https://x.com/thsottiaux | Codex 动态 |
+| @Kubai087 | UI 设计 | https://x.com/Kubai087 | UI 设计与 AI 设计工具 |
+| @ianneo_ai | UI 设计 | https://x.com/ianneo_ai | AI 辅助 UI 设计案例与技巧 |
+| @ClaudeDevs | 官方账号 | https://x.com/ClaudeDevs | Claude 开发者平台、Claude Code 更新 |
+| @pidotdev | 官方账号 | https://x.com/pidotdev | pi 项目官方（关注仓库） |
+| @AnthropicAI | 官方账号 | https://x.com/AnthropicAI | Anthropic 官方发布 |
+| @linear | 官方账号 | https://x.com/linear | Linear 产品更新 |
+| @grok | 官方账号 | https://x.com/grok | Grok 官方 |
+| @build | 官方账号 | https://x.com/build | 官方账号（开发者向） |
+| @OpenAIDevs | 官方账号 | https://x.com/OpenAIDevs | OpenAI 开发者平台、API、Codex 更新 |
+| @bot | 官方账号 | https://x.com/bot | 官方账号 |
+| @GeminiApp | 官方账号 | https://x.com/GeminiApp | Gemini 应用更新 |
+| @yetone | 个人技术开发 | https://x.com/yetone | 个人开发者的技术与产品 |
+| @dotey | 个人技术开发 | https://x.com/dotey | AI 资讯翻译与解读、工程实践 |
+| @op7418 | 分享博主 | https://x.com/op7418 | AI 工具与模型分享 |
+| @yupi996 | 分享博主 | https://x.com/yupi996 | 编程与 AI 分享 |
+| @ruanyf | 分享博主 | https://x.com/ruanyf | 阮一峰，技术周刊 |
+| @geekbb | 分享博主 | https://x.com/geekbb | 开源工具与 AI 资讯分享 |
+
+筛选：只推新模型/产品/功能发布、实用技巧和教程、工程实践、有启发的观点、好的设计案例、靠谱的羊毛；日常、牢骚、非技术、广告、互动水帖、纯预告、额度重置一律不推，官方重复宣传合并。

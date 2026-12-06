@@ -1,4 +1,23 @@
-# AI Radar 检测脚本
+# AI 动态雷达
+
+本目录存放 AI 动态雷达的检测脚本、提示词、需求说明和数据源清单。运行时的状态文件、锁和备份不入库。
+
+生产目录：`/home/box/monitor-state/`
+
+## 本目录文件
+
+| 文件 | 说明 |
+| --- | --- |
+| `ai_radar.py` | 每小时检测脚本（订阅源 / 页面 / AIHOT / HN），不调用模型 |
+| `x_watch.py` | X 博主监控的状态与去重辅助脚本（`plan` / `ingest`），不调用模型 |
+| `SOURCES.md` | 全部数据源清单，含 25 个 X 账号与 4 组查询 |
+| `REQUIREMENTS.md` | 用户需求与筛选、推送规则 |
+| `ROUTINE_PROMPT.md` | 两个 routine 的完整提示词（每小时 `ai`，每 2 小时 `x`） |
+| `X_ROUTINE_PROMPT.md` | 第二个 routine（X 博主）的提示词原文，便于单独查阅 |
+| `README.md` | 本说明 |
+| `.gitignore` | 忽略 `*.json` 状态文件、锁和 `*.bak*` 备份 |
+
+## 检测脚本 `ai_radar.py`
 
 确定性改动检测脚本（**不调用任何 LLM**）。拉取配置中的全部关注源，与状态文件 `ai-radar.json` 比对，**只把新增条目以 JSON 数组打印到 stdout**；没有新增时 stdout 为空。随后更新状态文件。
 
@@ -101,6 +120,54 @@ python3 ai_radar.py --verbose          # 每个源的诊断信息打到 stderr
 2. **stdout 为空 → 立刻结束**：不读网页、不花模型 token、不发消息。（窗口外即使有新条目也是空的，新条目已写入 `pending`。）
 3. 只有出现新增条目时，才由模型阅读这些条目的原文，按分类分层写成简短中文简讯并推送给用户。
 
+## 辅助脚本 `x_watch.py`
+
+X 博主监控的状态与去重辅助脚本（**不调用任何 LLM**）。X 的读取只能由 routine 通过内置 x 工具（`search_posts_all`）完成，本脚本调不了 X 接口。它只负责给出查询计划、更新 `since_id`、按推文 ID 和外链去重，并把新候选以 JSON 数组打印到 stdout；没有新候选、第一次建基线、或出错时 stdout 为空。随后更新状态文件。
+
+生产路径：`/home/box/monitor-state/x_watch.py`  
+默认状态文件：`/home/box/monitor-state/x-watch.json`（本仓库不收录，含各组 `since_id` 和已见推文 id，勿提交）  
+跨源去重还会在持有 `ai-radar.json.lock` 的情况下读写 `ai-radar.json` 的 `seen_urls`（规范化规则与 `ai_radar.py` 保持一致）。除了对尚未展开的 `t.co` 链接做不跟随重定向的 HEAD 以外，不访问网络。纯 Python 标准库，无第三方依赖。
+
+```bash
+python3 x_watch.py plan
+python3 x_watch.py ingest /tmp/x-watch-raw.txt
+python3 x_watch.py ingest -            # 从 stdin 读原始结果
+python3 x_watch.py ingest FILE --dry-run
+python3 x_watch.py status
+python3 x_watch.py selftest            # 核对与 ai_radar.py 的 URL 规范化是否一致
+```
+
+退出码恒为 `0`（包括出错时；问题打到 stderr）。脚本在 flush 之后以 `os._exit` 结束。可用环境变量 `X_WATCH_STATE`、`X_WATCH_RADAR_STATE` 覆盖默认状态路径。
+
+### 子命令
+
+| 命令 | 说明 |
+| --- | --- |
+| `plan` | 向 stdout 打印 4 个查询组的 JSON 列表。每组含 `group`、`query`、`since_id`（尚未建基线时为 `null`，改给 `start_time`）、`max_results`（25）、`max_pages`（3），以及应传入的 `post.fields`、`expansions`、`user.fields`。`since_id` 与 `start_time` 二选一。 |
+| `ingest <file|->` | 读取 routine 把各组、各页原始返回原样追加保存的临时文件（或 stdin），更新每组 `since_id`，按推文 ID 去重（保留 30 天），再按外链与 `ai-radar.json` 的 `seen_urls` 跨源去重，并把新推文及外链记入全局去重表。stdout 为新候选推文的 JSON 数组（`id`、`url`、`author`、`category`、`created_at`、完整 `text`、`links`、`metrics`）；没有新候选时不打印（或为空）。`--dry-run` 不写状态；`--no-radar` 跳过与 `ai-radar.json` 的集成。 |
+| `status` | 打印各组 `since_id`、已见推文数量和上次 ingest 时间。 |
+| `selftest` | 抽查 `normalize_url` 是否与 `ai_radar.py` 一致。 |
+
+查询按类别合成 4 组（`deals`、`bigtech`、`official`、`community`），形如 `(from:a OR from:b …) -is:retweet -is:reply`。排除转推和回复（对话噪音大；自己串推的首条不是回复，会保留）。一页正好 25 条才翻页，每组最多 3 页。长推文全文取 `note_tweet.text`。
+
+## 每 2 小时的 X routine 如何使用
+
+新建 routine「AI 动态雷达 · X 博主每 2 小时检查」，北京时间 **07:05、09:05、…、21:05**，每天 8 次，允许前后浮动 15 分钟。只在推送窗口内检查；夜里的推文靠 `since_id` 在早上 07:05 那次补上，因此 X 这条线不需要待推队列。代价是 21:05 到 22:30 之间发出的羊毛，要等到第二天早上才推。
+
+每次运行：
+
+1. 先跑 `python3 x_watch.py plan`，拿到 4 组查询。
+2. 依次（不要并发）对每组调用 `search_posts_all`；满 25 条再翻页，每组最多 3 页。
+3. 把原始返回追加到临时文件，再跑 `python3 x_watch.py ingest <临时文件>`，用完删除临时文件。
+4. **stdout 为空 → 立刻结束**：不读网页、不花模型 token、不发消息。
+5. 只有出现候选时，才由模型按需求筛选：不推日常、牢骚、无关推文和广告，只推高质量、对用户有用或他可能感兴趣的内容。薅羊毛单独标出并单独成一条消息。
+
+它和每小时的雷达共用 `ai-radar.json` 里的全局链接去重。一条推文的外链如果雷达已经推过，就不会再推；反过来也一样。
+
+额度：X 读取为每用户每分钟 30 次、每天 1000 次（所有 bot 共用，北京时间 08:00 重置）。常规每天约 32–40 次（8 次 × 4 组，加上偶尔翻页），最坏约 96 次。
+
+账号、分组和查询原文见 `SOURCES.md` 的「X（Twitter）博主监控」一节；完整提示词见 `X_ROUTINE_PROMPT.md`（也收录在 `ROUTINE_PROMPT.md` 后半部分）。
+
 ## 关注源与地址
 
 共 43 个原有源，外加 AIHOT 3 个逻辑源（`aihot:selected`、`aihot:hot`、`aihot:daily`）和 HN 2 个逻辑源（`hn:top`、`hn:keywords`）。GitHub 仓库默认走 Atom：`https://github.com/<owner>/<repo>/releases.atom`（个别改为 `tags.atom`、`commits/<branch>.atom` 或 GitHub API）。
@@ -174,3 +241,7 @@ python3 ai_radar.py --verbose          # 每个源的诊断信息打到 stderr
 
 - `hn:top` — `search_by_date`，无关键词，`points > 300`
 - `hn:keywords` — 同一时间窗、`points > 150`，再在标题/URL 里匹配 agent、LLM、Claude、GPT、Gemini、Qwen、DeepSeek、GLM、Kimi、MCP、Pydantic、LangGraph、Codex、Grok（该 API 的 `query` 对 OR 支持不可靠，改为拉分窗口后在本地过滤）。与 `hn:top` 以及全局 `seen_urls` 去重。每轮 HN 请求不超过 2 次。
+
+### X（Twitter）博主
+
+25 个账号、4 组查询，不由 `ai_radar.py` 拉取，而由每 2 小时的 X routine 通过内置 x 工具查询，再交给 `x_watch.py` 做状态与去重。清单、查询方法和用途见 `SOURCES.md` 的「X（Twitter）博主监控」一节。

@@ -1,6 +1,6 @@
 # AI 动态雷达：需求说明
 
-本文整理用户（One Short）对 AI 动态雷达的明确要求，以及据此落地的筛选、推送和脚本行为。检测脚本见 `ai_radar.py`，数据源见 `SOURCES.md`，routine `ai` 的完整提示词见 `ROUTINE_PROMPT.md`。免打扰窗口和 HN 高分兜底的思路参考了 `muse.sh`，但按北京时间与现有雷达规则做了修正。
+本文整理用户（One Short）对 AI 动态雷达的明确要求，以及据此落地的筛选、推送和脚本行为。检测脚本见 `ai_radar.py`，X 博主辅助脚本见 `x_watch.py`，数据源见 `SOURCES.md`，每小时 routine `ai` 与每 2 小时 routine `x` 的完整提示词见 `ROUTINE_PROMPT.md`（X 的单独原文见 `X_ROUTINE_PROMPT.md`）。免打扰窗口和 HN 高分兜底的思路参考了 `muse.sh`，但按北京时间与现有雷达规则做了修正。
 
 ## 目标
 
@@ -91,9 +91,70 @@
 - `ghapi_stable` 支持可选的 `GITHUB_TOKEN` 环境变量；目前不预置 token。没有 token 时保持匿名访问。
 - 锁文件与状态文件放在一起（`ai-radar.json.lock`），不再写死在脚本目录；读状态使用 `with` 上下文管理器。
 
-状态文件、锁文件、备份和 `__pycache__` 不入库。
+状态文件（`ai-radar.json`、`x-watch.json`）、锁文件、备份和 `__pycache__` 不入库。
+
+
+## X 博主监控
+
+用户指定了 25 个 X 账号（按他给的 6 类：薅羊毛 1、大厂技术博主 7、UI 设计 2、官方账号 9、个人技术开发 2、分享博主 4）。因为博主多、推文也多，**每 2 小时查一次**即可，不要每条都推。
+
+- **要推的**：高质量、对用户有用有帮助、或他可能感兴趣的内容。例如新发布、实用技巧和教程、工程实践、有启发的观点、好的设计案例、靠谱的羊毛。
+- **不要推**：日常、牢骚、无关推文、广告，以及自我展示、纯预热、太碎的小技巧、只限特定国家运营商或需要特殊资格的活动等。
+- **薅羊毛**：时效性强，当天窗口内有好的就推，单独标出并单独成一条消息（开头加粗「薅羊毛（有时效）」），写清是什么、领取条件、是否官方渠道，并附原推和活动链接。
+- **官方账号**：重复的宣传合并成一条，优先用官方原始来源。
+- 同一件事被多个博主谈到，或已经由每小时雷达推过（外链已在全局 `seen_urls` 里），合并或去重，不再重复推。
+
+X 的读取只能由 routine 通过内置 x 工具完成，Python 脚本调不了。辅助脚本 `x_watch.py` 只做 `plan`（给出 4 组查询和 `since_id`）和 `ingest`（更新状态、按推文 ID 与外链去重）。查询排除转推和回复。推送窗口外不检查；夜里的推文靠 `since_id` 在早上约 07:05 补上，这条线不另设待推队列。因此 21:05 到 22:30 之间发出的羊毛，要等到第二天早上才推。筛选和推送格式与每小时雷达共用现有六个类别，不为 X 另开类别，也不按博主罗列。
+
+当前计划是北京时间 07:05、09:05、…、21:05，每天 8 次，允许前后浮动 15 分钟。额度约 32–40 次/天（最坏约 96 次），远低于每用户每天 1000 次的上限（所有 bot 共用，北京时间 08:00 重置）。
+
+### 关注账号（25）
+
+**薅羊毛**
+
+- [@yedabinbinah](https://x.com/yedabinbinah)
+
+**大厂技术博主**
+
+- [@_mohansolo](https://x.com/_mohansolo)
+- [@skirano](https://x.com/skirano)
+- [@_philschmid](https://x.com/_philschmid)
+- [@addyosmani](https://x.com/addyosmani)
+- [@bcherny](https://x.com/bcherny)
+- [@trq212](https://x.com/trq212)
+- [@thsottiaux](https://x.com/thsottiaux)
+
+**UI 设计博主**
+
+- [@Kubai087](https://x.com/Kubai087)
+- [@ianneo_ai](https://x.com/ianneo_ai)
+
+**官方账号**
+
+- [@ClaudeDevs](https://x.com/ClaudeDevs)
+- [@pidotdev](https://x.com/pidotdev)
+- [@AnthropicAI](https://x.com/AnthropicAI)
+- [@linear](https://x.com/linear)
+- [@grok](https://x.com/grok)
+- [@build](https://x.com/build)
+- [@OpenAIDevs](https://x.com/OpenAIDevs)
+- [@bot](https://x.com/bot)
+- [@GeminiApp](https://x.com/GeminiApp)
+
+**个人技术开发博主**
+
+- [@yetone](https://x.com/yetone)
+- [@dotey](https://x.com/dotey)
+
+**分享博主**
+
+- [@op7418](https://x.com/op7418)
+- [@yupi996](https://x.com/yupi996)
+- [@ruanyf](https://x.com/ruanyf)
+- [@geekbb](https://x.com/geekbb)
 
 ## 不在本仓库内的内容
 
 - 运行状态：`/home/box/monitor-state/ai-radar.json`（已见 id、游标、pending 队列等）
+- 运行状态：`/home/box/monitor-state/x-watch.json`（各组 `since_id`、已见推文 id 等）
 - 密钥：如后续为 GitHub API 配置 `GITHUB_TOKEN`，走密钥表单，不写入仓库或聊天

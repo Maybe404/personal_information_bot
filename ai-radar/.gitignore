@@ -1,8 +1,11 @@
-ai-radar.json
-__pycache__/
-*.pyc
+# Runtime state, locks, backups (do not commit)
+*.json
+*.json.lock
+*.lock
+*.bak*
 .ai_radar.lock
 .ai-radar.*.tmp
-ai-radar.json.lock
-*.lock
-*.bak-*
+
+# Python
+__pycache__/
+*.pyc
